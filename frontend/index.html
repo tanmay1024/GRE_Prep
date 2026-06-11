@@ -37,6 +37,25 @@
       </footer>
     </div>
   </main>
+  <aside id="dict" class="hidden">
+    <div class="dict-head">
+      <h3>Dictionary</h3>
+      <button id="dict-close" class="ghost" title="Hide">✕</button>
+    </div>
+    <div class="dict-search">
+      <input id="dict-input" type="text" placeholder="Look up a word…" autocomplete="off" />
+      <button id="dict-go" class="btn">Define</button>
+    </div>
+    <div id="dict-result"></div>
+    <div class="dict-vocab">
+      <div class="dict-vocab-head">
+        <span>Book vocabulary (<span id="vocab-count">0</span>)</span>
+      </div>
+      <input id="vocab-filter" type="text" placeholder="Filter list…" autocomplete="off" />
+      <div id="vocab-list"></div>
+    </div>
+  </aside>
+  <button id="dict-toggle" title="Toggle dictionary">📖 Dictionary</button>
 </div>
 <script src="/app.js"></script>
 </body>

@@ -86,3 +86,41 @@ button { font: inherit; }
 .answer-box .ans-body { padding: 12px 14px; }
 .answer-text { white-space: pre-wrap; font-size: 14px; color: #2a2f3a; }
 .solution-key { font-weight: 700; color: var(--ok); }
+
+/* ---- Dictionary right sidebar ---- */
+#dict { width: 320px; flex: none; background: var(--panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden; }
+#dict.hidden { display: none; }
+.dict-head { display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.dict-head h3 { margin: 0; font-size: 16px; }
+.dict-head button { padding: 4px 10px; }
+.dict-search { display: flex; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.dict-search input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.dict-search .btn { padding: 8px 12px; }
+#dict-result { padding: 14px 16px; overflow-y: auto; flex: none; max-height: 45%; }
+#dict-result .word { font-size: 18px; font-weight: 700; }
+#dict-result .phon { color: var(--muted); font-size: 13px; margin-left: 6px; }
+#dict-result .pos { font-style: italic; color: var(--accent); margin: 12px 0 4px; font-size: 13px; }
+#dict-result ol { margin: 0 0 0 18px; padding: 0; }
+#dict-result li { margin-bottom: 6px; font-size: 14px; }
+#dict-result .ex { color: var(--muted); font-style: italic; display: block; font-size: 13px; }
+#dict-result .err { color: var(--muted); font-size: 14px; }
+#dict-result .err code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
+#dict-result .rel { margin-top: 8px; font-size: 13px; }
+#dict-result .rel-label { font-weight: 600; color: var(--ink); }
+#dict-result .links a { display: inline-block; margin-right: 10px; color: var(--accent); font-size: 13px; }
+.dict-vocab { border-top: 1px solid var(--line); padding: 12px 16px 0; display: flex;
+  flex-direction: column; flex: 1; overflow: hidden; }
+.dict-vocab-head { font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--muted); margin-bottom: 8px; }
+#vocab-filter { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+#vocab-list { overflow-y: auto; flex: 1; }
+.vocab-word { padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.vocab-word:hover { background: #eef1f6; }
+
+#dict-toggle { position: fixed; right: 18px; bottom: 18px; z-index: 20;
+  background: var(--accent); color: #fff; border: none; border-radius: 24px;
+  padding: 10px 16px; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.18); font-size: 14px; }
+#dict-toggle:hover { background: var(--accent-d); }
+#dict:not(.hidden) ~ #dict-toggle { display: none; }

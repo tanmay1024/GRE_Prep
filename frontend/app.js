@@ -327,4 +327,101 @@ function esc(s) { return String(s == null ? "" : s)
 function escAttr(s) { return esc(s).replace(/"/g, "&quot;"); }
 function cssAttr(s) { return String(s).replace(/(["\\])/g, "\\$1"); }
 
+/* ---------------- Dictionary sidebar ---------------- */
+const DICT_KEY = "gre_dict_open";
+let vocabWords = [];
+
+function setDictVisible(show) {
+  $("#dict").classList.toggle("hidden", !show);
+  localStorage.setItem(DICT_KEY, show ? "1" : "0");
+}
+
+async function initDict() {
+  $("#dict-toggle").onclick = () => setDictVisible(true);
+  $("#dict-close").onclick = () => setDictVisible(false);
+  $("#dict-go").onclick = () => lookup($("#dict-input").value);
+  $("#dict-input").addEventListener("keydown", e => { if (e.key === "Enter") lookup($("#dict-input").value); });
+  $("#vocab-filter").addEventListener("input", e => renderVocab(e.target.value));
+
+  setDictVisible(localStorage.getItem(DICT_KEY) === "1");
+  try {
+    const data = await fetch("/api/vocab").then(r => r.json());
+    vocabWords = data.words || [];
+    $("#vocab-count").textContent = vocabWords.length;
+    renderVocab("");
+  } catch (_) { /* vocab list optional */ }
+}
+
+function renderVocab(filter) {
+  const f = (filter || "").trim().toLowerCase();
+  const list = $("#vocab-list");
+  const words = f ? vocabWords.filter(w => w.toLowerCase().includes(f)) : vocabWords;
+  const shown = words.slice(0, 400);
+  list.innerHTML = shown.map(w =>
+    `<div class="vocab-word" data-w="${escAttr(w)}">${esc(w)}</div>`).join("") +
+    (words.length > shown.length ? `<div class="muted" style="padding:6px 8px">+${words.length - shown.length} more — keep typing…</div>` : "");
+  list.querySelectorAll(".vocab-word").forEach(el =>
+    el.onclick = () => { $("#dict-input").value = el.dataset.w; lookup(el.dataset.w); });
+}
+
+async function lookup(word) {
+  word = (word || "").trim();
+  if (!word) return;
+  setDictVisible(true);
+  const box = $("#dict-result");
+  box.innerHTML = `<div class="muted">Looking up “${esc(word)}”…</div>`;
+  let res;
+  try {
+    res = await fetch("/api/define?word=" + encodeURIComponent(word)).then(r => r.json());
+  } catch (_) {
+    box.innerHTML = `<div class="err">Couldn't reach the dictionary service.</div>`;
+    return;
+  }
+  box.innerHTML = renderDefinition(res);
+}
+
+function renderDefinition(res) {
+  let h = `<div><span class="word">${esc(res.word)}</span>`;
+  if (res.phonetic) h += `<span class="phon">${esc(res.phonetic)}</span>`;
+  h += `</div>`;
+  if (res.meanings && res.meanings.length) {
+    for (const m of res.meanings) {
+      if (m.partOfSpeech) h += `<div class="pos">${esc(m.partOfSpeech)}</div>`;
+      h += `<ol>`;
+      for (const d of m.definitions) {
+        h += `<li>${esc(d.definition)}`;
+        if (d.example) h += `<span class="ex">“${esc(d.example)}”</span>`;
+        h += `</li>`;
+      }
+      h += `</ol>`;
+    }
+    if (res.synonyms && res.synonyms.length)
+      h += `<div class="rel"><span class="rel-label">Synonyms:</span> ${res.synonyms.map(esc).join(", ")}</div>`;
+    if (res.antonyms && res.antonyms.length)
+      h += `<div class="rel"><span class="rel-label">Antonyms:</span> ${res.antonyms.map(esc).join(", ")}</div>`;
+    h += `<div class="links" style="margin-top:10px">` + dictLinks(res.lookup) + `</div>`;
+    return h;
+  }
+  // error / not found
+  const msg = res.error === "not_found"
+    ? `Not in WordNet: “${esc(res.lookup || res.word)}”. Try a dictionary site:`
+    : res.error === "no_corpus"
+      ? `WordNet data isn't installed. Run <code>./run.sh</code> once with internet, or try:`
+      : `Couldn't look that up. Try these:`;
+  h += `<div class="err">${msg}</div>`;
+  h += `<div class="links">` + (res.links && res.links.length
+    ? res.links.map(l => `<a href="${escAttr(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")
+    : dictLinks(res.lookup || res.word)) + `</div>`;
+  return h;
+}
+
+function dictLinks(word) {
+  const w = encodeURIComponent(word || "");
+  return [
+    ["Merriam-Webster", `https://www.merriam-webster.com/dictionary/${w}`],
+    ["Wordnik", `https://www.wordnik.com/words/${w}`],
+  ].map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("");
+}
+
 loadTopics();
+initDict();

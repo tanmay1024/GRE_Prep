@@ -43,6 +43,12 @@ python3 backend/server.py         # serves the app on :8000  (PORT=xxxx to chang
 - **Persistent progress** — every answer is written to `data/progress.json`
   immediately, so stopping and restarting the server loses nothing. Use
   "Reset topic" to clear a topic.
+- **Built-in dictionary** — a toggleable right sidebar (📖 button, bottom-right)
+  with an offline dictionary. Look up any word to see definitions grouped by
+  part of speech, usage examples, synonyms, and antonyms — all from WordNet, no
+  internet required. It also lists the book's own ~1,380 vocabulary words
+  (Appendix A), filterable and click-to-define. The panel's open/closed state is
+  remembered.
 
 ## How it works
 
@@ -65,6 +71,12 @@ required) exposing:
 | `POST /api/submit` | grade an answer, save progress, reveal the answer |
 | `POST /api/reveal` | reveal the answer without grading |
 | `POST /api/reset` | clear progress for a topic |
+| `GET /api/vocab` | the book's Appendix A vocabulary words |
+| `GET /api/define?word=` | offline WordNet definition + synonyms/antonyms |
+
+The dictionary uses WordNet via NLTK (downloaded once into the venv by
+`run.sh`), so lookups are fully offline. If WordNet isn't available, the panel
+still works and offers links to Merriam-Webster / Wordnik instead.
 
 `frontend/` is a static HTML/CSS/JS single-page app — no build step.
 
