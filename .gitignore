@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+data/clipcache/
+data/progress.json
+.DS_Store

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GRE Prep — 5 lb. Book</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1>GRE Prep</h1>
+    <p class="sub">5 lb. Book of Practice Problems</p>
+    <div id="topics"></div>
+  </aside>
+  <main id="main">
+    <div id="welcome" class="center">
+      <h2>Pick a topic to begin</h2>
+      <p>Your progress is saved automatically and survives restarts.</p>
+    </div>
+    <div id="quiz" hidden>
+      <header id="quiz-head">
+        <div>
+          <h2 id="topic-title"></h2>
+          <div id="quiz-progress" class="muted"></div>
+        </div>
+        <div class="head-actions">
+          <button id="reset-btn" class="ghost">Reset topic</button>
+        </div>
+      </header>
+      <nav id="qnav"></nav>
+      <section id="question"></section>
+      <footer id="quiz-foot">
+        <button id="prev-btn" class="ghost">← Prev</button>
+        <span id="qcounter" class="muted"></span>
+        <button id="next-btn" class="ghost">Next →</button>
+      </footer>
+    </div>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
