@@ -8,17 +8,23 @@ Endpoints
   POST /api/submit            -> grade an answer, persist progress, reveal answer
   POST /api/reveal            -> reveal answer without grading (open questions)
   POST /api/reset             -> clear progress for a topic
+  GET  /api/vocab             -> the book's vocabulary word list
+  GET  /api/define?word=       -> offline dictionary lookup (WordNet)
 
 Progress is persisted to data/progress.json after every change, so restarting
 the server never loses anything.
+
+Dictionary definitions come from WordNet (via NLTK) — fully offline, no API
+calls. The corpus is loaded lazily on first lookup.
 """
 
 import json
 import os
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 
 import fitz
 
@@ -26,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 PDF_PATH = ROOT / "Magoosh_Questions_and_Answers.pdf"
 BOOK_PATH = DATA / "book.json"
+VOCAB_PATH = DATA / "vocab.json"
 PROGRESS_PATH = DATA / "progress.json"
 CLIP_CACHE = DATA / "clipcache"
 FRONTEND = ROOT / "frontend"
@@ -36,6 +43,31 @@ CLIP_CACHE.mkdir(parents=True, exist_ok=True)
 _lock = threading.Lock()
 _doc = fitz.open(PDF_PATH)
 _book = json.loads(BOOK_PATH.read_text())
+_vocab = json.loads(VOCAB_PATH.read_text())["words"] if VOCAB_PATH.exists() else []
+
+# WordNet (offline dictionary) — loaded lazily so the server starts instantly.
+_wn = None
+_wn_lock = threading.Lock()
+_WN_POS = {"n": "noun", "v": "verb", "a": "adjective", "s": "adjective", "r": "adverb"}
+
+
+def get_wordnet():
+    global _wn
+    if _wn is not None:
+        return _wn
+    with _wn_lock:
+        if _wn is not None:
+            return _wn
+        import nltk
+        try:
+            nltk.data.find("corpora/wordnet.zip")
+        except LookupError:
+            nltk.download("wordnet", quiet=True)
+            nltk.download("omw-1.4", quiet=True)
+        from nltk.corpus import wordnet as wn
+        wn.ensure_loaded()
+        _wn = wn
+        return _wn
 
 # index questions by id for fast grading/reveal
 _qindex = {}
@@ -71,6 +103,63 @@ def render_clip(page, y0, y1):
         data = pix.tobytes("png")
     fp.write_bytes(data)
     return data
+
+
+def define_word(word):
+    """Offline WordNet lookup. `word` may be a book entry like "abet, abettor"
+    or "ape (v.)"; we look up the first bare token.
+
+    Returns {word, lookup, meanings:[{partOfSpeech, definitions:[{definition,
+    example}]}], synonyms:[...], antonyms:[...]} or {word, lookup, error, links}.
+    """
+    lookup = re.split(r"[,/(]", word)[0].strip().lower()
+    lookup = re.sub(r"[^a-z'\- ]", "", lookup).strip()
+    if not lookup:
+        return {"word": word, "lookup": word, "error": "empty", "links": []}
+
+    try:
+        wn = get_wordnet()
+    except Exception as e:
+        return {"word": word, "lookup": lookup, "error": "no_corpus",
+                "detail": str(e)[:200], "links": dict_links(lookup)}
+
+    key = lookup.replace(" ", "_")
+    synsets = wn.synsets(key)
+    if not synsets:
+        return {"word": word, "lookup": lookup, "error": "not_found",
+                "links": dict_links(lookup)}
+
+    # group definitions by part of speech, preserving WordNet's frequency order
+    by_pos = {}
+    order = []
+    synonyms, antonyms = set(), set()
+    for s in synsets:
+        pos = _WN_POS.get(s.pos(), s.pos())
+        if pos not in by_pos:
+            by_pos[pos] = []
+            order.append(pos)
+        ex = s.examples()
+        by_pos[pos].append({"definition": s.definition(),
+                            "example": ex[0] if ex else ""})
+        for lem in s.lemmas():
+            nm = lem.name().replace("_", " ")
+            if nm.lower() != lookup:
+                synonyms.add(nm)
+            for ant in lem.antonyms():
+                antonyms.add(ant.name().replace("_", " "))
+
+    meanings = [{"partOfSpeech": p, "definitions": by_pos[p][:6]} for p in order]
+    return {"word": word, "lookup": lookup, "meanings": meanings,
+            "synonyms": sorted(synonyms)[:12], "antonyms": sorted(antonyms)[:12]}
+
+
+def dict_links(word):
+    w = quote(word)
+    return [
+        {"label": "Merriam-Webster", "url": f"https://www.merriam-webster.com/dictionary/{w}"},
+        {"label": "Wordnik", "url": f"https://www.wordnik.com/words/{w}"},
+        {"label": "Learner's Dictionary", "url": f"https://www.learnersdictionary.com/definition/{w}"},
+    ]
 
 
 def public_question(q):
@@ -164,6 +253,13 @@ class Handler(BaseHTTPRequestHandler):
         path, qs = u.path, parse_qs(u.query)
         if path == "/api/topics":
             return self._send(200, topic_summary())
+        if path == "/api/vocab":
+            return self._send(200, {"words": _vocab})
+        if path == "/api/define":
+            word = (qs.get("word") or [""])[0].strip()
+            if not word:
+                return self._send(400, {"error": "missing word"})
+            return self._send(200, define_word(word))
         if path.startswith("/api/topic/"):
             tid = path.rsplit("/", 1)[-1]
             t = next((t for t in _book["topics"] if t["id"] == tid), None)
