@@ -12,14 +12,16 @@ restarts.
 ./run.sh
 ```
 
-Then open <http://127.0.0.1:8000>. The first run installs PyMuPDF and parses
-the PDF (~1 minute); after that startup is instant.
+Then open <http://127.0.0.1:8000>. On first run this creates a project-local
+virtual environment (`.venv/`) and installs PyMuPDF into it — so it never
+touches your system or Homebrew Python. After that, startup is instant.
 
 Manual equivalent:
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python3 backend/parse_pdf.py      # one-time: builds data/book.json
+python3 backend/parse_pdf.py      # only if data/book.json is missing
 python3 backend/server.py         # serves the app on :8000  (PORT=xxxx to change)
 ```
 

@@ -3,3 +3,4 @@ __pycache__/
 data/clipcache/
 data/progress.json
 .DS_Store
+.venv/
